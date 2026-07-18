@@ -11,7 +11,7 @@
 
 **Real-time face distortion app using WebGL & MediaPipe Face Mesh**
 
-![Face Distortion Demo](hero-image.png)
+
 
 ##  Features
 
