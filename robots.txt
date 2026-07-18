@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /private/
+Disallow: /admin/
+
+Sitemap: https://anti-ai-qwen-humor-academy-face-dis.vercel.app/sitemap.xml
