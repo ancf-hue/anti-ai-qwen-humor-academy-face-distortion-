@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Анти ИИ Qwen Академия Юмора</title>
+    <link rel="icon" type="image/x-icon" href="favicon.ico">
+    
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: 'Comic Sans MS', 'Segoe UI', Tahoma, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #fff;
+            overflow-x: hidden;
+        }
+
+        /* Спиннер - скрываем сразу */
+        .loading-overlay {
+            position: fixed; 
+            top: 0; 
+            left: 0; 
+            width: 100%; 
+            height: 100%;
+            background: #1a1a2e; 
+            display: flex; 
+            flex-direction: column;
+            align-items: center; 
+            justify-content: center; 
+            z-index: 9999; 
+            color: white;
+            transition: opacity 0.3s ease;
+        }
+        .loading-overlay.hidden { 
+            opacity: 0; 
+            pointer-events: none;
+            display: none !important;
+        }
+        .loading-overlay .spinner {
+            width: 60px; 
+            height: 60px; 
+            border: 5px solid rgba(255,255,255,0.2);
+            border-top-color: #ffd700; 
+            border-radius: 50%; 
+            animation: spin 1s linear infinite;
+            margin-bottom: 20px;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .screen {
+            display: none;
+            width: 100%;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            animation: fadeIn 0.3s ease forwards;
+        }
+        .screen.active { display: block; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ====== СТРАНИЦА 1: ПРИВЕТСТВИЕ ====== */
+        .welcome-content { text-align: center; padding-top: 40px; }
+        .main-logo {
+            width: 80px; height: 80px; border-radius: 15px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.3); margin-bottom: 20px;
+            background: #fff; padding: 5px;
+        }
+        .hero-image {
+            width: 100%; max-width: 600px; border-radius: 20px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.3); margin: 20px auto; display: block;
+        }
+        .app-title { font-size: 2.2em; text-shadow: 2px 2px 4px rgba(0,0,0,0.3); margin-bottom: 10px; }
+
+        .support-card {
+            background: rgba(255, 255, 255, 0.1); backdrop-filter: blur(10px);
+            border-radius: 20px; padding: 30px; border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2); text-align: left;
+            margin-bottom: 30px; line-height: 1.6;
+        }
+        .support-card h2 { text-align: center; color: #ffd700; margin-bottom: 20px; }
+        .phone-row-main {
+            display: flex; align-items: center; justify-content: center; gap: 10px;
+            margin: 20px 0; flex-wrap: wrap; background: rgba(0,0,0,0.2);
+            padding: 15px; border-radius: 12px;
+        }
+        .phone-number { font-size: 1.3em; color: #43e97b; font-weight: bold; }
+        .catalog-link-main {
+            display: block; text-align: center; margin-top: 25px;
+            padding-top: 20px; border-top: 1px solid rgba(255,255,255,0.2);
+        }
+        .catalog-link-main a {
+            color: #ffd700; text-decoration: none; font-weight: bold; font-size: 1.1em;
+            border-bottom: 2px dashed #ffd700; transition: all 0.3s;
+        }
+        .catalog-link-main a:hover { color: #fff; border-bottom-style: solid; }
+
+        .btn-start {
+            background: linear-gradient(135deg, #43e97b, #38f9d7); color: #333;
+            border: none; padding: 18px 40px; border-radius: 15px; font-size: 1.3em;
+            font-weight: bold; cursor: pointer; box-shadow: 0 6px 0 #3dd66e, 0 10px 20px rgba(0,0,0,0.3);
+            transition: all 0.1s; font-family: inherit;
+        }
+        .btn-start:active { transform: translateY(6px); box-shadow: 0 0 0 #3dd66e, 0 2px 5px rgba(0,0,0,0.3); }
+
+        /* ====== СТРАНИЦА 2: WEBGL РЕДАКТОР ====== */
+        .editor-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+        .btn-back {
+            background: rgba(255,255,255,0.2); color: #fff; border: 1px solid rgba(255,255,255,0.3);
+            padding: 8px 16px; border-radius: 10px; cursor: pointer; font-family: inherit; font-weight: bold;
+        }
+        .btn-back:hover { background: rgba(255,255,255,0.3); }
+
+        .center-favicon {
+            text-align: center; 
+            margin: 10px 0 20px 0;
+        }
+        .center-favicon img {
+            width: 70px; height: 70px; border-radius: 15px; 
+            box-shadow: 0 6px 20px rgba(0,0,0,0.3); background: #fff; padding: 5px;
+        }
+
+        /* WebGL Контейнер */
+        .webgl-container {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 4 / 3;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+            background: #000;
+            margin-bottom: 20px;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+        }
+        .webgl-container video, .webgl-container img, .webgl-container canvas {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            object-fit: contain;
+        }
+        .webgl-container video, .webgl-container img { opacity: 0; pointer-events: none; }
+        
+        .webgl-loading {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            font-size: 1.1rem; z-index: 10; background: rgba(0,0,0,0.8);
+            padding: 12px 20px; border-radius: 8px; pointer-events: none;
+        }
+
+        .controls-under-video {
+            background: rgba(255, 255, 255, 0.1); backdrop-filter: blur(10px);
+            border-radius: 20px; padding: 25px; border: 1px solid rgba(255, 255, 255, 0.18);
+        }
+
+        .mode-indicator {
+            padding: 10px; background: rgba(102, 126, 234, 0.3); color: white;
+            border-radius: 10px; text-align: center; margin-bottom: 20px;
+            font-weight: bold; border: 1px solid rgba(255,255,255,0.2);
+        }
+
+        .upload-section {
+            display: flex; justify-content: center; gap: 10px;
+            border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 15px;
+            margin-bottom: 20px; flex-wrap: wrap;
+        }
+        .upload-btn {
+            background: linear-gradient(135deg, #667eea, #764ba2); color: white;
+            border: none; padding: 10px 16px; border-radius: 10px; cursor: pointer;
+            font-weight: bold; font-family: inherit; font-size: 0.9em;
+            box-shadow: 0 4px 0 #5a67d8, 0 6px 10px rgba(0,0,0,0.3); transition: all 0.1s;
+        }
+        .upload-btn:active { transform: translateY(4px); box-shadow: 0 0 0 #5a67d8; }
+        .upload-btn.cam { background: linear-gradient(135deg, #43e97b, #38f9d7); color: #333; box-shadow: 0 4px 0 #3dd66e; }
+        .file-input { display: none; }
+
+        .controls-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px; margin-bottom: 20px;
+        }
+        .control-group { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+        .control-group label { font-size: 0.9em; font-weight: bold; }
+        
+        input[type=range] {
+            width: 100%; height: 8px; -webkit-appearance: none; appearance: none;
+            border-radius: 5px; outline: none; background: rgba(255,255,255,0.3);
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none; width: 24px; height: 24px; border-radius: 50%;
+            cursor: pointer; background: linear-gradient(135deg, #ffd700, #ffaa00);
+            box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+        }
+
+        .actions {
+            display: flex; justify-content: center; gap: 15px;
+            border-top: 1px solid rgba(255,255,255,0.1); padding-top: 20px; flex-wrap: wrap;
+        }
+        .btn-action {
+            background: linear-gradient(135deg, #ff3366, #ff5588); color: white;
+            border: none; padding: 12px 24px; font-size: 1em; font-weight: bold;
+            border-radius: 12px; cursor: pointer; font-family: inherit;
+            box-shadow: 0 6px 0 #cc0044, 0 8px 15px rgba(0,0,0,0.3); transition: all 0.1s;
+            display: flex; align-items: center; gap: 8px;
+        }
+        .btn-action:active { transform: translateY(6px); box-shadow: 0 0 0 #cc0044; }
+        .btn-action.recording { 
+            background: linear-gradient(135deg, #cc0000, #ff0000); 
+            box-shadow: 0 6px 0 #990000;
+            animation: pulse 1.5s infinite; 
+        }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.7; } }
+
+        .support-compact {
+            margin-top: 30px; padding: 20px; background: rgba(0,0,0,0.2);
+            border-radius: 15px; text-align: center; font-size: 0.9em; line-height: 1.5;
+        }
+        .support-compact h3 { color: #ffd700; margin-bottom: 10px; }
+        .btn-copy-small {
+            background: linear-gradient(135deg, #667eea, #764ba2); color: white;
+            border: none; padding: 6px 12px; border-radius: 8px; cursor: pointer;
+            font-weight: bold; font-size: 0.85em; margin-left: 10px; box-shadow: 0 3px 0 #5a67d8;
+        }
+        .btn-copy-small:active { transform: translateY(3px); box-shadow: none; }
+
+        @media (max-width: 600px) {
+            .app-title { font-size: 1.6em; }
+            .hero-image { max-width: 100%; }
+            .actions { flex-direction: column; }
+            .btn-action { width: 100%; justify-content: center; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ЭКРАН ЗАГРУЗКИ - скрывается мгновенно -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="spinner"></div>
+        <h2>Загрузка...</h2>
+    </div>
+
+    <!-- СТРАНИЦА 1: ПРИВЕТСТВИЕ -->
+    <div id="welcomeScreen" class="screen active">
+        <div class="welcome-content">
+            <img src="favicon.ico" alt="Logo" class="main-logo" onerror="this.style.display='none'">
+            <h1 class="app-title">Анти ИИ Qwen Академия Юмор</h1>
+            <img src="hero-image.png" alt="Anti AI Qwen Humor Academy" class="hero-image" onerror="this.style.display='none'">
+
+            <div class="support-card">
+                <h2>🤝 ПОДДЕРЖАТЬ ПРОЕКТ 💙</h2>
+                <p>Приложение бесплатное. Было и останется.</p>
+                <p>Если проект помог вам или вашим близким — можете поддержать разработку добровольным переводом.</p>
+                
+                <div class="phone-row-main">
+                    <span>📱 ПЕРЕВОД ПО НОМЕРУ ТЕЛЕФОНА:</span>
+                    <span class="phone-number">8-920-227-56-76</span>
+                    <button class="btn-copy-small" onclick="copyPhone()">📋 Копировать номер</button>
+                </div>
+                
+                <p style="text-align: center; color: #43e97b; font-weight: bold;">✅ Деньги придут мгновенно. Без комиссии. Безопасно.</p>
+                <p style="text-align: center; color: #ff6b6b; font-weight: bold; margin-top: 10px;">❤️ Спасибо за поддержку!</p>
+
+                <div class="catalog-link-main">
+                    🌟 👉 <a href="https://ancf-hue.github.io/" target="_blank" rel="noopener noreferrer">Каталог бесплатных офлайн-приложений Anti-AI Shield</a>
+                </div>
+            </div>
+
+            <button class="btn-start" onclick="showEditor()">🎨 Перейти к созданию смешных фото</button>
+        </div>
+    </div>
+
+    <!-- СТРАНИЦА 2: WEBGL РЕДАКТОР -->
+    <div id="editorScreen" class="screen">
+        <div class="editor-header">
+            <button class="btn-back" onclick="showWelcome()">← Назад</button>
+            <h3>🤡 WebGL Искажение Лица</h3>
+        </div>
+        
+        <div class="center-favicon">
+            <img src="favicon.ico" alt="Qwen Academy" onerror="this.style.display='none'">
+        </div>
+
+        <div class="webgl-container" id="webglContainer">
+            <div class="webgl-loading" id="webglLoading">🎭 Загрузка модели лица...</div>
+            <video id="webcam" autoplay playsinline muted></video>
+            <img id="source_img" crossorigin="anonymous">
+            <canvas id="output_canvas"></canvas>
+        </div>
+
+        <div class="controls-under-video">
+            <div class="mode-indicator" id="modeIndicator">📷 Режим: Камера</div>
+            
+            <div class="upload-section">
+                <button class="upload-btn" onclick="document.getElementById('filePhoto').click()">📁 Загрузить ФОТО</button>
+                <button class="upload-btn" onclick="document.getElementById('fileVideo').click()">📁 Загрузить ВИДЕО</button>
+                <button class="upload-btn cam" id="btnResetCam">📷 Включить камеру</button>
+                <input type="file" id="filePhoto" class="file-input" accept="image/*">
+                <input type="file" id="fileVideo" class="file-input" accept="video/*">
+            </div>
+
+            <div class="controls-grid">
+                <div class="control-group">
+                    <label for="eyesSize">👀 Размер глаз</label>
+                    <input type="range" id="eyesSize" min="0.3" max="3.0" step="0.1" value="1.5">
+                </div>
+                <div class="control-group">
+                    <label for="noseSize">👃 Размер носа</label>
+                    <input type="range" id="noseSize" min="0.3" max="3.0" step="0.1" value="1.5">
+                </div>
+                <div class="control-group">
+                    <label for="mouthSize">👄 Размер рта</label>
+                    <input type="range" id="mouthSize" min="0.3" max="3.0" step="0.1" value="1.5">
+                </div>
+            </div>
+
+            <div class="actions">
+                <button class="btn-action" id="btnPhoto">📸 Скачать фото</button>
+                <button class="btn-action" id="btnRecord">🎥 Запись видео</button>
+            </div>
+
+            <div class="support-compact">
+                <h3>🤝 Поддержать проект</h3>
+                <p>📱 8-920-227-56-76 <button class="btn-copy-small" onclick="copyPhone()">Копировать</button></p>
+                <p style="margin-top: 10px;"><a href="https://ancf-hue.github.io/" target="_blank" style="color: #ffd700;">Каталог Anti-AI Shield</a></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ЗАГРУЗКА СКРИПТОВ - асинхронно, не блокирует -->
+    <script async src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils@0.3/camera_utils.js" crossorigin="anonymous"></script>
+    <script async src="https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh@0.4/face_mesh.js" crossorigin="anonymous"></script>
+    
+    <script>
+        // ====== СКРЫВАЕМ СПИННЕР МГНОВЕННО ======
+        // Сразу при загрузке скрываем спиннер
+        document.getElementById('loadingOverlay').style.display = 'none';
+        
+        // Дублируем для надежности
+        document.addEventListener('DOMContentLoaded', function() {
+            document.getElementById('loadingOverlay').style.display = 'none';
+        });
+
+        // ====== ПРОВЕРКА ЗАГРУЗКИ MEDIAPIPE ======
+        let mediaPipeReady = false;
+        
+        const checkMediaPipe = setInterval(() => {
+            if (typeof FaceMesh !== 'undefined' && typeof Camera !== 'undefined') {
+                mediaPipeReady = true;
+                clearInterval(checkMediaPipe);
+                console.log('MediaPipe загружен');
+                
+                if (document.getElementById('editorScreen').classList.contains('active')) {
+                    initWebGL();
+                }
+            }
+        }, 100);
+
+        // ====== НАВИГАЦИЯ ======
+        function showEditor() {
+            document.getElementById('welcomeScreen').classList.remove('active');
+            document.getElementById('editorScreen').classList.add('active');
+            window.scrollTo(0, 0);
+            
+            if (mediaPipeReady) {
+                initWebGL();
+            } else {
+                document.getElementById('webglLoading').style.display = 'block';
+                document.getElementById('webglLoading').textContent = '⏳ Загрузка модели лица...';
+            }
+        }
+
+        function showWelcome() {
+            stopAllMedia();
+            document.getElementById('editorScreen').classList.remove('active');
+            document.getElementById('welcomeScreen').classList.add('active');
+            window.scrollTo(0, 0);
+        }
+
+        // ====== WEBGL & MEDIAPIPE ПЕРЕМЕННЫЕ ======
+        const videoElement = document.getElementById('webcam');
+        const imageElement = document.getElementById('source_img');
+        const canvasElement = document.getElementById('output_canvas');
+        const loadingEl = document.getElementById('webglLoading');
+        const modeIndicator = document.getElementById('modeIndicator');
+
+        let gl, program, texture, cameraObj, faceMesh;
+        let currentMode = 'camera'; 
+        let isMirror = true; 
+        let isRecording = false;
+        let mediaRecorder, recordedChunks = [];
+        
+        let audioContext = null;
+        let audioDestination = null;
+        let micStreamNode = null;
+        let videoAudioNode = null;
+        let webglInitialized = false;
+
+        const scaleFactors = { eyes: 1.5, nose: 1.5, mouth: 1.5 };
+        document.getElementById('eyesSize').addEventListener('input', (e) => scaleFactors.eyes = parseFloat(e.target.value));
+        document.getElementById('noseSize').addEventListener('input', (e) => scaleFactors.nose = parseFloat(e.target.value));
+        document.getElementById('mouthSize').addEventListener('input', (e) => scaleFactors.mouth = parseFloat(e.target.value));
+
+        function initAudio() {
+            try {
+                if (!audioContext) {
+                    audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                    audioDestination = audioContext.createMediaStreamDestination();
+                }
+                if (audioContext.state === 'suspended') audioContext.resume();
+            } catch(e) { console.log("Аудио контекст заблокирован"); }
+        }
+
+        function setupMic() {
+            navigator.mediaDevices.getUserMedia({ audio: true }).then(stream => {
+                initAudio();
+                if(micStreamNode) micStreamNode.disconnect();
+                if(audioDestination) {
+                    micStreamNode = audioContext.createMediaStreamSource(stream);
+                    micStreamNode.connect(audioDestination);
+                }
+            }).catch(err => console.log("Микрофон недоступен"));
+        }
+
+        // ====== ШЕЙДЕРЫ ======
+        const vsSource = `
+            attribute vec2 position;
+            varying vec2 vTexCoord;
+            uniform bool uMirror;
+            void main() {
+                vTexCoord = position * 0.5 + 0.5;
+                if (uMirror) { vTexCoord.x = 1.0 - vTexCoord.x; }
+                vTexCoord.y = 1.0 - vTexCoord.y;
+                gl_Position = vec4(position, 0.0, 1.0);
+            }
+        `;
+
+        const fsSource = `
+            precision mediump float;
+            varying vec2 vTexCoord;
+            uniform sampler2D uSampler;
+            uniform vec4 uFeatures[4];
+            uniform bool uMirror;
+
+            vec2 warp(vec2 uv, vec2 center, float radius, float strength) {
+                if (strength == 1.0 || radius <= 0.0) return uv;
+                vec2 delta = uv - center;
+                float dist = length(delta);
+                if (dist < radius) {
+                    float percent = dist / radius;
+                    float mixFactor = pow(percent, 2.0);
+                    vec2 warpedDelta = delta * mix(1.0 / strength, 1.0, mixFactor);
+                    return center + warpedDelta;
+                }
+                return uv;
+            }
+
+            void main() {
+                vec2 uv = vTexCoord;
+                for(int i = 0; i < 4; i++) {
+                    vec2 center = uFeatures[i].xy;
+                    if (uMirror) { center.x = 1.0 - center.x; }
+                    uv = warp(uv, center, uFeatures[i].z, uFeatures[i].w);
+                }
+                gl_FragColor = texture2D(uSampler, uv);
+            }
+        `;
+
+        function createShader(gl, type, source) {
+            const shader = gl.createShader(type);
+            gl.shaderSource(shader, source);
+            gl.compileShader(shader);
+            if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+                console.error('Shader error:', gl.getShaderInfoLog(shader));
+                return null;
+            }
+            return shader;
+        }
+
+        function initWebGL() {
+            if (webglInitialized) {
+                if (currentMode === 'camera') startCamera();
+                return;
+            }
+            
+            if (loadingEl) {
+                loadingEl.style.display = 'block';
+                loadingEl.textContent = '🎭 Инициализация WebGL...';
+            }
+            
+            gl = canvasElement.getContext('webgl', { preserveDrawingBuffer: true });
+            if (!gl) { alert('WebGL не поддерживается вашим браузером!'); return; }
+
+            program = gl.createProgram();
+            const vertexShader = createShader(gl, gl.VERTEX_SHADER, vsSource);
+            const fragmentShader = createShader(gl, gl.FRAGMENT_SHADER, fsSource);
+            
+            gl.attachShader(program, vertexShader);
+            gl.attachShader(program, fragmentShader);
+            gl.linkProgram(program);
+            gl.useProgram(program);
+
+            const buffer = gl.createBuffer();
+            gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+            gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, -1, 1, 1, -1, 1, 1]), gl.STATIC_DRAW);
+
+            const positionLocation = gl.getAttribLocation(program, 'position');
+            gl.enableVertexAttribArray(positionLocation);
+            gl.vertexAttribPointer(positionLocation, 2, gl.FLOAT, false, 0, 0);
+
+            texture = gl.createTexture();
+            gl.bindTexture(gl.TEXTURE_2D, texture);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+
+            resizeCanvas();
+            window.addEventListener('resize', resizeCanvas);
+
+            if (typeof FaceMesh !== 'undefined') {
+                faceMesh = new FaceMesh({
+                    locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh@0.4/${file}`
+                });
+                faceMesh.setOptions({ 
+                    maxNumFaces: 1, 
+                    refineLandmarks: true, 
+                    minDetectionConfidence: 0.5, 
+                    minTrackingConfidence: 0.5 
+                });
+                faceMesh.onResults(onResults);
+                
+                webglInitialized = true;
+                
+                if (loadingEl) {
+                    loadingEl.textContent = '🎭 Загрузка модели лица...';
+                }
+                
+                startCamera();
+            } else {
+                console.error('FaceMesh не загружен');
+                if (loadingEl) {
+                    loadingEl.textContent = '❌ Ошибка загрузки модели';
+                }
+            }
+        }
+
+        function resizeCanvas() {
+            const container = document.getElementById('webglContainer');
+            if (!container) return;
+            canvasElement.width = container.clientWidth || 640;
+            canvasElement.height = container.clientHeight || 480;
+            if (gl) gl.viewport(0, 0, canvasElement.width, canvasElement.height);
+        }
+
+        function onResults(results) {
+            if (loadingEl) loadingEl.style.display = 'none';
+            if (!gl || !texture) return;
+
+            gl.bindTexture(gl.TEXTURE_2D, texture);
+            let sourceElement = (currentMode === 'image') ? imageElement : videoElement;
+            
+            try {
+                gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sourceElement);
+            } catch(e) {
+                return;
+            }
+            
+            gl.uniform1i(gl.getUniformLocation(program, 'uMirror'), isMirror);
+
+            let featuresData = new Float32Array(16);
+            if (results.multiFaceLandmarks && results.multiFaceLandmarks.length > 0) {
+                const landmarks = results.multiFaceLandmarks[0];
+                const leftEye = landmarks[159];
+                const rightEye = landmarks[386];
+                const nose = landmarks[4];
+                const mouth = landmarks[13];
+
+                const faceScale = Math.hypot(rightEye.x - leftEye.x, rightEye.y - leftEye.y);
+                const eyeRadius = faceScale * 0.5;
+                const noseRadius = faceScale * 0.6;
+                const mouthRadius = faceScale * 0.7;
+
+                featuresData[0] = leftEye.x;   featuresData[1] = leftEye.y;   featuresData[2] = eyeRadius;   featuresData[3] = scaleFactors.eyes;
+                featuresData[4] = rightEye.x;  featuresData[5] = rightEye.y;  featuresData[6] = eyeRadius;   featuresData[7] = scaleFactors.eyes;
+                featuresData[8] = nose.x;      featuresData[9] = nose.y;      featuresData[10] = noseRadius; featuresData[11] = scaleFactors.nose;
+                featuresData[12] = mouth.x;    featuresData[13] = mouth.y;    featuresData[14] = mouthRadius; featuresData[15] = scaleFactors.mouth;
+            } else {
+                for(let i=0; i<4; i++) { featuresData[i*4 + 3] = 1.0; }
+            }
+
+            gl.uniform4fv(gl.getUniformLocation(program, 'uFeatures'), featuresData);
+            gl.drawArrays(gl.TRIANGLES, 0, 6);
+
+            if (currentMode === 'image') {
+                requestAnimationFrame(() => faceMesh.send({ image: imageElement }));
+            }
+        }
+
+        function startCamera() {
+            if (!faceMesh || typeof Camera === 'undefined') {
+                console.log('FaceMesh или Camera не инициализированы');
+                return;
+            }
+            
+            currentMode = 'camera';
+            isMirror = true;
+            modeIndicator.textContent = '📷 Режим: Камера';
+            videoElement.srcObject = null;
+            videoElement.src = "";
+            
+            if (cameraObj) cameraObj.stop();
+            cameraObj = new Camera(videoElement, {
+                onFrame: async () => {
+                    if (currentMode !== 'camera') return;
+                    resizeCanvas();
+                    await faceMesh.send({ image: videoElement });
+                },
+                width: 640, height: 480
+            });
+            cameraObj.start();
+            setupMic();
+        }
+
+        // ====== ОБРАБОТЧИКИ СОБЫТИЙ ======
+        document.getElementById('filePhoto').addEventListener('change', (e) => {
+            initAudio();
+            const file = e.target.files[0];
+            if (!file) return;
+            currentMode = 'image';
+            isMirror = false;
+            modeIndicator.textContent = '🖼️ Режим: Фото';
+            if (cameraObj) cameraObj.stop();
+            
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                imageElement.src = event.target.result;
+                imageElement.onload = () => {
+                    resizeCanvas();
+                    if (faceMesh) faceMesh.send({ image: imageElement });
+                };
+            };
+            reader.readAsDataURL(file);
+        });
+
+        document.getElementById('fileVideo').addEventListener('change', (e) => {
+            initAudio();
+            const file = e.target.files[0];
+            if (!file) return;
+            currentMode = 'video';
+            isMirror = false;
+            modeIndicator.textContent = '🎥 Режим: Видео';
+            if (cameraObj) cameraObj.stop();
+            
+            videoElement.src = URL.createObjectURL(file);
+            videoElement.loop = true;
+            videoElement.muted = false;
+            videoElement.play();
+            
+            videoElement.onplaying = () => {
+                try {
+                    if(videoAudioNode) videoAudioNode.disconnect();
+                    if(audioContext && audioDestination) {
+                        videoAudioNode = audioContext.createMediaElementSource(videoElement);
+                        videoAudioNode.connect(audioDestination);
+                        videoAudioNode.connect(audioContext.destination);
+                    }
+                } catch(err) { console.log("Аудио заблокировано"); }
+                
+                function processVideoFrame() {
+                    if (currentMode !== 'video') return;
+                    resizeCanvas();
+                    if (faceMesh) {
+                        faceMesh.send({ image: videoElement }).then(() => {
+                            requestAnimationFrame(processVideoFrame);
+                        });
+                    }
+                }
+                processVideoFrame();
+            };
+        });
+
+        document.getElementById('btnResetCam').addEventListener('click', () => {
+            initAudio();
+            if (faceMesh) {
+                startCamera();
+            } else {
+                alert('Модель лица еще загружается, подождите...');
+            }
+        });
+
+        document.getElementById('btnPhoto').addEventListener('click', () => {
+            initAudio();
+            const link = document.createElement('a');
+            link.download = `anti-ai-humor-${Date.now()}.png`;
+            link.href = canvasElement.toDataURL('image/png');
+            link.click();
+        });
+
+        document.getElementById('btnRecord').addEventListener('click', () => {
+            initAudio();
+            const btn = document.getElementById('btnRecord');
+            
+            if (!isRecording) {
+                recordedChunks = [];
+                const canvasStream = canvasElement.captureStream(30);
+                const finalStream = new MediaStream();
+                
+                canvasStream.getVideoTracks().forEach(track => finalStream.addTrack(track));
+                if (audioDestination && audioDestination.stream) {
+                    audioDestination.stream.getAudioTracks().forEach(track => finalStream.addTrack(track));
+                }
+                
+                let options = { mimeType: 'video/webm' };
+                if (MediaRecorder.isTypeSupported('video/webm;codecs=vp9,opus')) {
+                    options = { mimeType: 'video/webm;codecs=vp9,opus' };
+                }
+                
+                mediaRecorder = new MediaRecorder(finalStream, options);
+                mediaRecorder.ondataavailable = (e) => { if (e.data.size > 0) recordedChunks.push(e.data); };
+                mediaRecorder.onstop = () => {
+                    const blob = new Blob(recordedChunks, { type: 'video/webm' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `anti-ai-humor-${Date.now()}.webm`;
+                    a.click();
+                    URL.revokeObjectURL(url);
+                };
+                
+                mediaRecorder.start();
+                btn.textContent = "⏹ Остановить запись";
+                btn.classList.add('recording');
+                isRecording = true;
+            } else {
+                mediaRecorder.stop();
+                btn.textContent = "🎥 Запись видео";
+                btn.classList.remove('recording');
+                isRecording = false;
+            }
+        });
+
+        function stopAllMedia() {
+            if (cameraObj) cameraObj.stop();
+            videoElement.pause();
+            videoElement.srcObject = null;
+            videoElement.src = "";
+            currentMode = 'none';
+        }
+
+        function copyPhone() {
+            navigator.clipboard.writeText("8-920-227-56-76").then(() => {
+                alert("✅ Номер 8-920-227-56-76 скопирован!");
+            }).catch(() => {
+                alert("Номер для копирования: 8-920-227-56-76");
+            });
+        }
+    </script>
+</body>
+</html>
